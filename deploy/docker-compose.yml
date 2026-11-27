@@ -1,0 +1,24 @@
+services:
+  crm:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: crnweb-crm-client
+    restart: unless-stopped
+    env_file:
+      - ../apps/crm/.env.local
+    environment:
+      NODE_ENV: production
+      TRUST_PROXY: "true"
+      DATABASE_PATH: /app/apps/crm/data/crm.sqlite
+    volumes:
+      - crm_data:/app/apps/crm/data
+    ports:
+      - "127.0.0.1:3000:3000"
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+
+volumes:
+  crm_data:
