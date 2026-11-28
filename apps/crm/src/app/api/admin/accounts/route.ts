@@ -79,6 +79,7 @@ const PatchAccountSchema = z.object({
   userId: z.string().min(1),
   rolePreset: z.enum(["admin", "editor", "analyst", "viewer"]).optional(),
   isActive: z.boolean().optional(),
+  resetTotp: z.boolean().optional(),
   permissions: z
     .object({
       sections: z.object({
@@ -126,6 +127,45 @@ export async function PATCH(req: Request) {
 
   if (!target) {
     return NextResponse.json({ error: "Account not found." }, { status: 404 });
+  }
+
+  if (parsed.data.resetTotp) {
+    if (target.id === auth.session.user.id) {
+      return NextResponse.json(
+        {
+          error:
+            "You cannot reset your own 2FA here. Ask another administrator or use a recovery code.",
+        },
+        { status: 400 },
+      );
+    }
+
+    const now = Date.now();
+    sqlite.transaction(() => {
+      sqlite
+        .prepare(
+          `UPDATE users SET totp_secret_enc = NULL, totp_enabled = 0, updated_at = ? WHERE id = ?`,
+        )
+        .run(now, target.id);
+      sqlite.prepare(`DELETE FROM recovery_codes WHERE user_id = ?`).run(target.id);
+      sqlite
+        .prepare(`UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL`)
+        .run(now, target.id);
+    })();
+
+    writeSecurityLog({
+      severity: "warning",
+      category: "rbac",
+      action: "rbac.account.totp_reset",
+      actorId: auth.session.user.id,
+      actorEmail: auth.session.user.email,
+      ipAddress: getClientIp(req.headers),
+      resourceType: "user",
+      resourceId: target.id,
+      metadata: { targetEmail: target.email },
+    });
+
+    return NextResponse.json({ ok: true });
   }
 
   const currentPerms = parsePermissions(target.permissions_json, target.role_preset);

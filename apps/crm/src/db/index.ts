@@ -275,6 +275,13 @@ export function getDb(): DbContext {
   return globalForDb.__crnwebDb;
 }
 
+/**
+ * Replaces the active SQLite singleton for isolated unit/integration tests.
+ */
+export function setDbForTests(ctx: DbContext | undefined): void {
+  globalForDb.__crnwebDb = ctx;
+}
+
 const RETENTION_INTERVAL_MS = 6 * 60 * 60 * 1000;
 let lastAnalyticsPrune = 0;
 

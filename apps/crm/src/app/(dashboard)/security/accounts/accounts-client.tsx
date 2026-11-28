@@ -31,6 +31,7 @@ interface ActiveSession {
 export function AccountsClient() {
   const [users, setUsers] = React.useState<AccountUser[]>([]);
   const [sessions, setSessions] = React.useState<ActiveSession[]>([]);
+  const [currentUserId, setCurrentUserId] = React.useState("");
   const [currentSessionId, setCurrentSessionId] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [rolePreset, setRolePreset] = React.useState("editor");
@@ -45,6 +46,7 @@ export function AccountsClient() {
       const data = await res.json();
       setUsers(data.users ?? []);
       setSessions(data.sessions ?? []);
+      setCurrentUserId(data.currentUserId ?? "");
       setCurrentSessionId(data.currentSessionId ?? "");
     }
   }, []);
@@ -75,7 +77,10 @@ export function AccountsClient() {
     void load();
   }
 
-  async function updateUser(userId: string, patch: { rolePreset?: string; isActive?: boolean }) {
+  async function updateUser(
+    userId: string,
+    patch: { rolePreset?: string; isActive?: boolean; resetTotp?: boolean },
+  ) {
     setError(null);
     setMessage(null);
     const res = await fetch("/api/admin/accounts", {
@@ -88,7 +93,11 @@ export function AccountsClient() {
       setError(data.error ?? "Update rejected.");
       return;
     }
-    setMessage("Permissions updated.");
+    setMessage(
+      patch.resetTotp
+        ? "2FA cleared and active sessions revoked. User must re-enroll on next sign-in."
+        : "Permissions updated.",
+    );
     void load();
   }
 
@@ -206,7 +215,7 @@ export function AccountsClient() {
                 </div>
               </div>
 
-              <div className="flex w-full sm:w-auto items-center gap-2.5">
+              <div className="flex w-full sm:w-auto flex-wrap items-center gap-2.5">
                 <div className="w-40 flex-1 sm:flex-none">
                   <Select
                     compact
@@ -219,6 +228,23 @@ export function AccountsClient() {
                     <option value="viewer">Viewer</option>
                   </Select>
                 </div>
+                {u.totpEnabled && u.id !== currentUserId ? (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          `Reset 2FA for ${u.email}? All active sessions for this user will be signed out.`,
+                        )
+                      ) {
+                        void updateUser(u.id, { resetTotp: true });
+                      }
+                    }}
+                  >
+                    Reset 2FA
+                  </Button>
+                ) : null}
                 <Button
                   variant="secondary"
                   size="sm"

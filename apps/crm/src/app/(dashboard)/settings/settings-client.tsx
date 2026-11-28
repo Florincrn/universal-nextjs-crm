@@ -49,6 +49,11 @@ export function SettingsClient({
   const [err, setErr] = React.useState<string | null>(null);
   const [copied, setCopied] = React.useState(false);
 
+  const [currentPassword, setCurrentPassword] = React.useState("");
+  const [newPassword, setNewPassword] = React.useState("");
+  const [confirmPassword, setConfirmPassword] = React.useState("");
+  const [changingPassword, setChangingPassword] = React.useState(false);
+
   const loadAll = React.useCallback(async () => {
     const [ga4Res, keysRes, alertsRes] = await Promise.all([
       fetch("/api/admin/settings/ga4"),
@@ -165,6 +170,35 @@ export function SettingsClient({
     setTgChat("");
     setMsg("Alert channel enabled.");
     void loadAll();
+  }
+
+  async function updatePassword(e: React.FormEvent) {
+    e.preventDefault();
+    setErr(null);
+    setMsg(null);
+    if (newPassword !== confirmPassword) {
+      setErr("New passwords do not match.");
+      return;
+    }
+    setChangingPassword(true);
+    try {
+      const res = await fetch("/api/auth/password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setErr(data?.error ?? "Could not update password.");
+        return;
+      }
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setMsg("Password updated. Other active sessions have been signed out.");
+    } finally {
+      setChangingPassword(false);
+    }
   }
 
   return (
@@ -432,6 +466,59 @@ export function SettingsClient({
               ))}
             </div>
           ) : null}
+        </div>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="font-heading text-[18px] font-semibold text-ink">Account password</h2>
+        <div className="crm-card p-6">
+          <form onSubmit={updatePassword} className="space-y-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="cur-pw">Current password</Label>
+                <Input
+                  id="cur-pw"
+                  type="password"
+                  autoComplete="current-password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="new-pw">New password (12+ chars, A-Z, 0-9)</Label>
+                <Input
+                  id="new-pw"
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={12}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="cnf-pw">Confirm new password</Label>
+                <Input
+                  id="cnf-pw"
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={12}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  required
+                />
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
+              <p className="text-[13px] font-light text-muted">
+                Changing your password signs out all other active devices automatically.
+              </p>
+              <Button type="submit" disabled={changingPassword}>
+                {changingPassword ? "Updating..." : "Update password"}
+              </Button>
+            </div>
+          </form>
         </div>
       </section>
     </div>

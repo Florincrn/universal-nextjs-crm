@@ -1,8 +1,25 @@
 # Universal Next.js Client CRM & CMS
 
+[![CI](https://github.com/Florincrn/universal-nextjs-crm/actions/workflows/ci.yml/badge.svg)](https://github.com/Florincrn/universal-nextjs-crm/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-1350C6.svg)](./LICENSE)
+![Next.js 15](https://img.shields.io/badge/Next.js-15-0D1012)
+![SQLite WAL](https://img.shields.io/badge/SQLite-WAL-0D1012)
+
 A self-hosted, single-tenant **CRM, schema-driven CMS, cookieless analytics engine, conversion funnel tracker, and tamper-evident audit system** built specifically for agencies and developers shipping **Next.js App Router** websites.
 
 Clone the repository once per client, edit a single typed schema file (`cms.config.ts`), and deploy an isolated **120–200 MB RAM** container with zero external database dependencies and zero monthly per-seat SaaS fees.
+
+---
+
+## Interface Preview
+
+| Overview & Live Traffic | Conversion Funnels |
+| --- | --- |
+| ![Overview Dashboard](./docs/screenshots/overview.png) | ![Conversion Funnels](./docs/screenshots/funnels.png) |
+
+| Leads Inbox & Customer Journey | Safe Side-by-Side Publish Diff |
+| --- | --- |
+| ![Leads & Inbox](./docs/screenshots/leads.png) | ![Publish Diff & Version History](./docs/screenshots/publish.png) |
 
 ---
 
@@ -40,7 +57,7 @@ Most client websites end up bolted onto either an over-engineered enterprise CRM
 
 ### 4. Security, RBAC & Tamper-Evident Audit Trail
 - **Mandatory 2FA (TOTP) & Account Lockout:** OWASP `scrypt` hashing (`N=32768`), timing-safe dummy verify on unknown emails, QR enrollment with 8 single-use atomic recovery codes, 90-second TOTP anti-replay guard, session rotation on MFA elevation, and 15-minute lockout after 5 failed attempts.
-- **Role-Based Access Control (RBAC):** `Administrator`, `Editor`, `Analyst`, and `Viewer` presets with per-section read/write enforcement, single-use 72-hour invite links, active session revocation, and self-lockout protection (cannot disable the last user manager).
+- **Role-Based Access Control (RBAC):** `Administrator`, `Editor`, `Analyst`, and `Viewer` presets with per-section read/write enforcement, single-use 72-hour invite links, active session revocation, admin 2FA reset (forces fresh TOTP enrollment + revokes active sessions), self-service password rotation, and self-lockout protection (cannot disable the last user manager).
 - **Tamper-Evident Security Logs:** Append-only SQLite audit trail linked via `SHA-256(prev_hash | canonical_payload)`, automatic secret redaction (`[REDACTED]`), `O(1)` RAM streaming chain integrity verifier, debounced search, pagination, and safe CSV/JSON export.
 - **Instant Alerts & Encrypted Backups:** Encrypted Discord Webhook, Telegram Bot, and Resend email alerts with strict SSRF allowlists, plus a zero-dependency **AES-256-GCM backup & restore CLI** (`deploy/encrypted-backup.mjs`).
 
@@ -103,7 +120,7 @@ npm run dev
 
 ## Integrating With a Next.js Client Website (`@crnweb/sdk`)
 
-The workspace ships `@crnweb/sdk` with clean subpath exports so server-only Node modules (`node:crypto`) never enter browser bundles.
+The workspace ships `@crnweb/sdk` with clean subpath exports so server-only Node modules (`node:crypto`) never enter browser bundles. For a complete runnable starter wired end-to-end (ISR snapshot, signed `/api/revalidate`, `<CrnTracker>`, and quote form), see **[`examples/nextjs-site/`](./examples/nextjs-site)**.
 
 ### 1. Read Published Content with On-Demand ISR
 ```ts
@@ -188,10 +205,11 @@ node deploy/encrypted-backup.mjs restore backups/client-backup.enc restore-dir
 ```bash
 npm run format:check  # Prettier formatting check
 npm run typecheck     # TypeScript strict check across SDK & CRM
-npm run test          # 18 unit tests (SDK, Security, CMS, Funnels, Backup)
+npm run test          # 23 unit & API integration tests (SDK, Security, CMS, Funnels, Routes, Backup)
 npm run build         # Production standalone Next.js build
 ```
 
-## License
+## Security & License
 
-MIT
+- Security disclosures: see **[SECURITY.md](./SECURITY.md)**.
+- License: **[MIT](./LICENSE)** © 2026 Florincrn.
