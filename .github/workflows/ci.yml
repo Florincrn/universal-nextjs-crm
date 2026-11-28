@@ -31,16 +31,14 @@ jobs:
       - name: Check code formatting
         run: npm run format:check
 
-      - name: Typecheck workspaces
+      - name: Build SDK & typecheck workspaces
         run: npm run typecheck
 
-      - name: Build SDK and run tests
+      - name: Run unit & API integration tests
         env:
           CRM_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
           CRM_SESSION_SECRET: fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210
-        run: |
-          npm --workspace=packages/sdk run build
-          npm run test
+        run: npm run test
 
       - name: Production build
         env:

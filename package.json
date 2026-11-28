@@ -12,7 +12,7 @@
   "scripts": {
     "dev": "npm --workspace=apps/crm run dev",
     "build": "npm --workspace=packages/sdk run build && npm --workspace=apps/crm run build",
-    "typecheck": "npm --workspace=packages/sdk run typecheck && npm --workspace=apps/crm run typecheck",
+    "typecheck": "npm --workspace=packages/sdk run build && npm --workspace=apps/crm run typecheck",
     "test": "npm --workspace=packages/sdk run test && npm --workspace=apps/crm run test",
     "format": "prettier --write \"apps/crm/src/**/*.{ts,tsx,css}\" \"apps/crm/cms.config.ts\" \"apps/crm/next.config.ts\" \"packages/sdk/src/**/*.ts\" \"deploy/encrypted-backup.mjs\"",
     "format:check": "prettier --check \"apps/crm/src/**/*.{ts,tsx,css}\" \"apps/crm/cms.config.ts\" \"apps/crm/next.config.ts\" \"packages/sdk/src/**/*.ts\" \"deploy/encrypted-backup.mjs\"",
